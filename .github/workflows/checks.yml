@@ -1,0 +1,26 @@
+# One check, steered by the files a pull request adds under q/ (compared with main):
+#   sleep N      wait N seconds first
+#   fail-pr      fail on the pull request
+#   fail-queue   fail in the merge queue
+name: checks
+on:
+  pull_request:
+  merge_group:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          words=$(git diff --name-only --diff-filter=AM origin/main...HEAD -- q | xargs -r cat)
+          echo "$words"
+          sleep "$(echo "$words" | awk '/^sleep/ { s += $2 } END { print s + 0 }')"
+          if [ "$EVENT" = merge_group ] && echo "$words" | grep -q '^fail-queue'; then exit 1; fi
+          if [ "$EVENT" = pull_request ] && echo "$words" | grep -q '^fail-pr'; then exit 1; fi
