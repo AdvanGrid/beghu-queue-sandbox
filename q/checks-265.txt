@@ -1,1 +1,1 @@
-sleep 12
+fail-pr
